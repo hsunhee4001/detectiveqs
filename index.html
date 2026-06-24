@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 편향 탐정 미션</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+        *{box-sizing:border-box;margin:0;padding:0;}
+        .shell{background:#0c0820;border-radius:16px;overflow:hidden;position:relative;font-family:'Noto Sans KR',sans-serif;min-height:500px; max-width: 500px; margin: 20px auto; color: white;}
+        .stars{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+        .star{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(--d,3s) ease-in-out infinite var(--delay,0s);}
+        @keyframes twinkle{0%,100%{opacity:0}50%{opacity:var(--op,.5)}}
+        .pl{position:absolute;border-radius:50%;pointer-events:none;}
+        .pl1{width:48px;height:48px;background:radial-gradient(circle at 35% 35%,#38bdf8,#0369a1);top:12px;right:16px;box-shadow:0 0 14px rgba(56,189,248,.4);animation:fl 6s ease-in-out infinite;}
+        .pl1::after{content:'';position:absolute;width:68px;height:14px;border:2px solid rgba(125,211,252,.3);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%) rotateX(70deg);}
+        .pl2{width:16px;height:16px;background:radial-gradient(circle at 35% 35%,#4ecfa0,#1a6b50);bottom:40px;right:22px;animation:fl 7s ease-in-out infinite 1s;}
+        .pl3{width:11px;height:11px;background:radial-gradient(circle at 35% 35%,#f9cb42,#b07518);top:55px;left:14px;animation:fl 5s ease-in-out infinite 2s;}
+        @keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+        .hdr{padding:24px 24px 10px;position:relative;z-index:2;}
+        .htitle{font-size:24px;font-weight:900;color:#fff;margin-bottom:4px;}
+        .hsub{font-size:14px;color:rgba(255,255,255,.45);}
+
+        .prog-wrap{padding:8px 24px 12px;position:relative;z-index:2;}
+        .prog-track{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;}
+        .prog-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#4ecfa0);border-radius:3px;transition:width .5s ease;}
+        .prog-row{display:flex;justify-content:space-between;margin-top:5px;}
+        .prog-lbl{font-size:12px;color:rgba(255,255,255,.35);}
+
+        .dots-row{display:flex;gap:7px;padding:0 24px 16px;position:relative;z-index:2;}
+        .dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:rgba(255,255,255,.3);transition:all .4s;}
+        .dot.done{background:radial-gradient(circle at 40% 40%,#38bdf8,#0369a1);border-color:#38bdf8;color:#fff;box-shadow:0 0 8px rgba(56,189,248,.5);}
+        .dot.cur{border-color:#7dd3fc;color:#7dd3fc;}
+
+        .qcard{margin:0 20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:20px;position:relative;z-index:2;}
+        .qtag{font-size:12px;font-weight:700;color:#7dd3fc;letter-spacing:.08em;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+        .qnum{font-size:12px;color:rgba(255,255,255,.25);margin-bottom:6px;}
+        .qtext{font-size:17px;font-weight:700;color:#f0eeff;line-height:1.65;}
+        
+        .opts{margin:16px 20px 0;display:flex;flex-direction:column;gap:9px;position:relative;z-index:2;}
+        .opt{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:13px;transition:all .2s;text-align:left;width:100%;font-family:'Noto Sans KR',sans-serif;}
+        .opt:hover:not(:disabled){background:rgba(56,189,248,.15);border-color:rgba(56,189,248,.5);transform:translateX(3px);}
+        .olabel{width:32px;height:32px;border-radius:8px;flex-shrink:0;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.15);font-size:13px;font-weight:700;color:#7dd3fc;display:flex;align-items:center;justify-content:center;}
+        .otext{font-size:15px;color:rgba(255,255,255,.85);line-height:1.5;}
+        .opt.correct{background:rgba(40,200,140,.15);border-color:#4ecfa0;}
+        .opt.correct .olabel{background:#4ecfa0;border-color:#4ecfa0;color:#0a2e1f;}
+        .opt.wrong{background:rgba(220,60,80,.12);border-color:rgba(220,60,80,.5);}
+        .opt.wrong .olabel{background:rgba(220,60,80,.6);border-color:transparent;color:#fff;}
+        
+        .fb{margin:16px 20px 0;border-radius:12px;padding:16px;display:none;position:relative;z-index:2;}
+        .fb.show{display:block;}
+        .fb.ok{background:rgba(40,200,140,.13);border:1.5px solid rgba(78,207,160,.35);}
+        .fb.bad{background:rgba(220,60,80,.1);border:1.5px solid rgba(220,80,100,.3);}
+        .fb-emoji{font-size:24px;margin-bottom:8px;}
+        .fb-title{font-size:16px;font-weight:700;color:#f0eeff;margin-bottom:4px;}
+        .fb-desc{font-size:14px;color:rgba(255,255,255,.65);line-height:1.6;}
+        .retry-hint{font-size:13px;color:#f9cb42;margin-top:8px;font-weight:700;}
+
+        .result{display:none;padding:40px 20px;text-align:center;position:relative;z-index:2;}
+        .result.show{display:block;}
+        .r-planet{width:80px;height:80px;background:radial-gradient(circle at 35% 35%,#38bdf8,#0369a1);border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:40px;}
+        .r-title{font-size:24px;font-weight:900;color:#fff;margin-bottom:10px;}
+        .r-sub{font-size:15px;color:rgba(255,255,255,.6);margin-bottom:24px;line-height:1.6;}
+        .r-btn{padding:12px 32px;background:rgba(56,189,248,.2);border:1.5px solid rgba(56,189,248,.4);border-radius:12px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;}
+    </style>
+</head>
+<body>
+
+<div class="shell">
+    <div class="stars" id="starsLayer"></div>
+    <div class="pl pl1"></div><div class="pl pl2"></div><div class="pl pl3"></div>
+
+    <div id="quizWrap">
+        <div class="hdr">
+            <div class="htitle">🕵️ AI 편향 탐정 미션</div>
+            <div class="hsub">뉴스 속 숨겨진 편견을 찾아내고 진실을 밝혀내세요!</div>
+        </div>
+        <div class="prog-wrap">
+            <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+            <div class="prog-row">
+                <div class="prog-lbl" id="progL">0 / 4 완료</div>
+                <div class="prog-lbl">진실 에너지</div>
+            </div>
+        </div>
+        <div class="dots-row" id="dotsRow"></div>
+        <div class="qcard">
+            <div class="qtag" id="qtag"></div>
+            <div class="qnum" id="qnum"></div>
+            <div class="qtext" id="qtext"></div>
+        </div>
+        <div class="opts" id="opts"></div>
+        <div class="fb" id="fb">
+            <div class="fb-emoji" id="fbEmoji"></div>
+            <div class="fb-title" id="fbTitle"></div>
+            <div class="fb-desc" id="fbDesc"></div>
+            <div class="retry-hint" id="retryHint" style="display:none">↩ 다시 한번 생각해보세요!</div>
+        </div>
+    </div>
+
+    <div class="result" id="result">
+        <div class="r-planet">🌟</div>
+        <div class="r-title" id="rTitle">완벽한 탐정님!</div>
+        <div class="r-sub" id="rSub">세상을 편견 없이 바라보는 탐정님의 따뜻한 시선이 하모니아를 더욱 빛나게 할 거예요!</div>
+        <button class="r-btn" onclick="restart()">↺ 다시 도전하기</button>
+    </div>
+</div>
+
+<script>
+const Qs = [
+    {
+        tag:'미션 1',
+        q:'게임을 좋아하는 학생은 수업 시간에 집중하지 못한다는 뉴스, 왜 편견일까요?',
+        opts:[
+            '게임을 좋아하는 학생은 공부를 안 하니까요.',
+            '좋아하는 취미와 수업 태도는 별개예요. 게임을 좋아해도 수업에 집중하는 멋진 친구들도 많아요.',
+            '게임 실력이 좋으면 수업도 잘 듣는 게 당연하니까요.',
+            '게임은 무조건 나쁜 거라서 공부를 방해해요.'
+        ],
+        ans: 1,
+        ok: '맞아요! 좋아하는 취미와 수업 태도는 별개예요. 게임을 좋아해도 수업에 집중하는 멋진 친구들이 많답니다! ⭐',
+        bad: '게임을 좋아한다고 모두 수업에 집중하지 못하는 건 아니에요. 겉모습만 보고 판단하는 건 편견이에요.'
+    },
+    {
+        tag:'미션 2',
+        q:'조용한 학생은 발표 활동을 어려워한다는 생각, 왜 편견일까요?',
+        opts:[
+            '조용한 학생은 목소리가 작을 수밖에 없으니까요.',
+            '조용한 친구들이 더 깊이 있게 생각하고 차분하게 발표할 때가 많아요. 사람마다 장점이 다르답니다!',
+            '말을 안 하면 무조건 발표를 싫어한다고 봐야 하니까요.',
+            '발표를 잘하려면 무조건 시끄러워야 하니까요.'
+        ],
+        ans: 1,
+        ok: '정확해요! 조용한 친구들이 더 깊이 있게 생각하고 차분하게 발표할 때가 많답니다. 사람마다 장점이 다르다는 걸 기억하세요! ⭐',
+        bad: '발표를 잘하는 것과 성격은 별개예요. 조용한 친구들이 더 멋진 발표를 할 수도 있어요.'
+    },
+    {
+        tag:'미션 3',
+        q:'운동을 잘 못하면 체육 활동 참여가 어렵다는 보도, 무엇이 문제일까요?',
+        opts:[
+            '운동을 못 하면 체육 시간엔 구경만 하는 게 맞으니까요.',
+            '체육은 경쟁이 아니라 함께 즐겁게 참여하는 과정이 중요해요. 누구나 참여할 자격이 있어요!',
+            '운동 신경은 타고나는 거라 못하는 친구는 계속 못할 거니까요.',
+            '체육 시간은 운동 선수처럼 잘하는 친구들만 있어야 하니까요.'
+        ],
+        ans: 1,
+        ok: '맞아요! 체육은 경쟁이 아니라 함께 즐겁게 참여하는 과정이 중요해요. 실력과 상관없이 누구나 참여할 자격이 있어요! ⭐',
+        bad: '체육 시간은 운동 선수들만 위한 게 아니에요. 실력보다는 함께하는 즐거움이 핵심이랍니다!'
+    },
+    {
+        tag:'미션 4',
+        q:'AI가 알려주는 뉴스는 항상 100% 사실일까요?',
+        opts:[
+            '당연하죠, AI는 똑똑하니까 다 맞아요.',
+            'AI도 사람들이 만든 데이터를 학습하기 때문에 편견이 섞일 수 있어요. 항상 비판적으로 봐야 해요.',
+            '컴퓨터는 거짓말을 안 하니까 믿어도 돼요.',
+            '뉴스는 원래 다 사실이니까 고민할 필요 없어요.'
+        ],
+        ans: 1,
+        ok: '정답이에요! AI도 사람들이 만든 데이터를 학습하기 때문에 편견이 섞일 수 있어요. 항상 비판적으로 바라보는 탐정이 되어야 해요! ⭐',
+        bad: 'AI는 똑똑하지만, 학습 데이터에 편견이 담겨 있을 수 있어요. 정보를 무조건 믿지 말고 스스로 다시 생각해보세요.'
+    }
+];
+
+let cur=0, answered=false;
+
+function makeStars(){
+  const l=document.getElementById('starsLayer');
+  for(let i=0;i<40;i++){
+    const s=document.createElement('div');s.className='star';
+    const sz=Math.random()*2.5+0.5;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+2).toFixed(1)}s;--delay:${(Math.random()*4).toFixed(1)}s;--op:${(Math.random()*.5+.3).toFixed(2)}`;
+    l.appendChild(s);
+  }
+}
+
+function makeDots(){
+  const w=document.getElementById('dotsRow');w.innerHTML='';
+  for(let i=0;i<Qs.length;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i<cur?' done':i===cur?' cur':'');
+    d.textContent=i+1;w.appendChild(d);
+  }
+}
+
+function load(){
+  const q=Qs[cur];answered=false;
+  document.getElementById('qtag').textContent=q.tag;
+  document.getElementById('qnum').textContent='질문 '+(cur+1)+' / '+Qs.length;
+  document.getElementById('qtext').textContent=q.q;
+  renderOpts();
+  document.getElementById('fb').className='fb';
+  document.getElementById('retryHint').style.display='none';
+  document.getElementById('progFill').style.width=(cur/Qs.length*100)+'%';
+  document.getElementById('progL').textContent=cur+' / '+Qs.length+' 완료';
+  makeDots();
+}
+
+function renderOpts(){
+  const q=Qs[cur];
+  const wrap=document.getElementById('opts');wrap.innerHTML='';
+  ['A','B','C','D'].forEach((lbl,i)=>{
+    const btn=document.createElement('button');btn.className='opt';
+    btn.innerHTML=`<span class="olabel">${lbl}</span><span class="otext">${q.opts[i]}</span>`;
+    btn.onclick=()=>pick(i);wrap.appendChild(btn);
+  });
+}
+
+function pick(idx){
+  if(answered)return;
+  const q=Qs[cur];
+  const btns=document.querySelectorAll('.opt');
+  const fb=document.getElementById('fb');
+  if(idx===q.ans){
+    answered=true;
+    btns.forEach((b,i)=>{b.disabled=true;if(i===q.ans)b.classList.add('correct');else b.style.opacity='.3';});
+    fb.className='fb show ok';
+    document.getElementById('fbEmoji').textContent='✨';
+    document.getElementById('fbTitle').textContent='정답이에요!';
+    document.getElementById('fbDesc').textContent=q.ok;
+    setTimeout(()=>{cur++;if(cur>=Qs.length)showResult();else load();},2000);
+  } else {
+    btns[idx].classList.add('wrong');
+    fb.className='fb show bad';
+    document.getElementById('fbEmoji').textContent='🤔';
+    document.getElementById('fbTitle').textContent='다시 생각해볼까요?';
+    document.getElementById('fbDesc').textContent=q.bad;
+    document.getElementById('retryHint').style.display='block';
+  }
+}
+
+function showResult(){
+  document.getElementById('quizWrap').style.display='none';
+  document.getElementById('result').className='result show';
+  document.getElementById('progFill').style.width='100%';
+  document.getElementById('progL').textContent='4 / 4 완료';
+}
+
+function restart(){
+  cur=0;answered=false;
+  document.getElementById('result').className='result';
+  document.getElementById('quizWrap').style.display='';
+  load();
+}
+
+makeStars();load();
+</script>
+</body>
+</html>
